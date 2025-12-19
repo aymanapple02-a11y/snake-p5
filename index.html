@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Snake Persona 5 v3</title>
+<style>
+body{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  background:#900; /* rouge persona 5 */
+  margin:0;
+}
+canvas{
+  background:#111;
+  border:4px solid #000;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c" width="400" height="400"></canvas>
+
+<script>
+// canvas
+const c=document.getElementById("c");
+const ctx=c.getContext("2d");
+
+// config
+const gridSize=20;              // nb cases
+const tile=c.width/gridSize;    // taille d'une case
+
+let snake;
+let direction;
+let nextDirection;
+let food;
+let score=0;
+
+let moveDelay=160;              // mouvement plus lent et fluide
+let lastMove=0;
+
+// ---- reset ----
+function reset(){
+ snake=[
+   {x:10,y:10},
+   {x:9,y:10},
+   {x:8,y:10}
+ ];
+ direction={x:1,y:0};
+ nextDirection={x:1,y:0};
+ food=randomFood();
+ score=0;
+}
+
+function randomFood(){
+ return{
+   x:Math.floor(Math.random()*gridSize),
+   y:Math.floor(Math.random()*gridSize)
+ }
+}
+
+reset();
+
+// ---- boucle jeu ----
+function update(timestamp){
+ requestAnimationFrame(update);    // rafraîchissement continu + fluide
+
+ if(timestamp-lastMove < moveDelay) return; // déplacement lent
+ lastMove=timestamp;
+
+ direction=nextDirection;
+
+ const head={
+   x:snake[0].x+direction.x,
+   y:snake[0].y+direction.y
+ };
+
+ // collision mur/soi-même
+ if(
+   head.x<0 ||
+   head.x>=gridSize ||
+   head.y<0 ||
+   head.y>=gridSize ||
+   snake.some(s=>s.x===head.x && s.y===head.y)
+ ){
+   reset();
+   return;
+ }
+
+ snake.unshift(head);
+
+ if(head.x===food.x && head.y===food.y){
+   food=randomFood();
+ } else {
+   snake.pop();
+ }
+
+ draw();
+}
+
+// ---- rendu ----
+function draw(){
+ ctx.fillStyle="#111";
+ ctx.fillRect(0,0,c.width,c.height);
+
+ snake.forEach((s,i)=>{
+   ctx.fillStyle=i===0 ? "#FFFFFF" : "#FF0000"; // tête blanche, corps rouge
+   ctx.fillRect(
+     s.x*tile+1,
+     s.y*tile+1,
+     tile-2,
+     tile-2
+   );
+   ctx.strokeStyle="#000";
+   ctx.strokeRect(
+     s.x*tile+1,
+     s.y*tile+1,
+     tile-2,
+     tile-2
+   );
+ });
+
+ ctx.fillStyle="#ffff00";
+ ctx.fillRect(
+   food.x*tile+4,
+   food.y*tile+4,
+   tile-8,
+   tile-8
+ );
+}
+
+// ---- input ----
+window.addEventListener("keydown",e=>{
+ if(e.key==="ArrowUp" && direction.y!==1) nextDirection={x:0,y:-1};
+ if(e.key==="ArrowDown" && direction.y!==-1) nextDirection={x:0,y:1};
+ if(e.key==="ArrowLeft" && direction.x!==1) nextDirection={x:-1,y:0};
+ if(e.key==="ArrowRight" && direction.x!==-1) nextDirection={x:1,y:0};
+});
+
+update();
+</script>
+
+</body>
+</html>
